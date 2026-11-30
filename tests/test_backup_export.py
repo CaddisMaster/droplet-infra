@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 
 ROLE = Path(__file__).resolve().parent.parent / "infra/ansible/roles/droplet_export"
-DIRS = {"orbit-ops": "/opt/orbit-ops/backups", "job-hunt": "/opt/apply/backups"}
-NAMES = {"orbit-ops": b"no Orbit Ops dump", "job-hunt": b"no Job Hunt dump"}
+DIRS = {"orbit-ops": "/opt/orbit-ops/backups"}
+NAMES = {"orbit-ops": b"no Orbit Ops dump"}
 
 
 def test_the_forced_command_is_bound_to_the_pull_key():
@@ -73,22 +73,12 @@ def test_it_serves_the_newest_finished_dump(export, tenant):
     assert gzip.decompress(result.stdout) == b"newest"
 
 
-def test_each_tenant_gets_only_its_own_dump(export):
-    _dump(export.dirs["orbit-ops"], "nightly-1.sql.gz", b"orbit", age=0)
-    _dump(export.dirs["job-hunt"], "nightly-1.sql.gz", b"apply", age=50)
-    assert gzip.decompress(export("orbit-ops").stdout) == b"orbit"
-    assert gzip.decompress(export("job-hunt").stdout) == b"apply"
-
-
 @pytest.mark.parametrize("command", [
     "orbit-ops /etc/shadow",
     "orbit-ops ../../etc/shadow",
     "orbit-ops; id",
     "ORBIT-OPS",
-    "job-hunt /etc/shadow",
-    "job-hunt; id",
-    "JOB-HUNT",
-    "apply",
+    "job-hunt",  # Job Hunt was discarded (#20): its command is gone
     "cat /etc/shadow",
     "",
 ])
